@@ -1,0 +1,17 @@
+{
+  "name": "photo-gallery-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static browser front end (MSAL sign-in with Entra ID, GA4) for the multi-cloud photo gallery",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^5.30.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

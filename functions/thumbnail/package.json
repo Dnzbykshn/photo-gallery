@@ -1,0 +1,19 @@
+{
+  "name": "photo-gallery-thumbnail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloud Run function: makes a thumbnail when a photo lands in Cloud Storage and reports back to the AWS API",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@google-cloud/functions-framework": "^5.0.5",
+    "@google-cloud/storage": "^9.0.0",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
