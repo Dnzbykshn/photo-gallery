@@ -94,6 +94,7 @@ body {
 
 .gallery-head { display: flex; justify-content: space-between; align-items: center; }
 .gallery-head h2 { font-size: 1.1rem; }
+.photo-count { color: var(--muted); font-weight: 400; }
 
 .gallery {
   list-style: none;
