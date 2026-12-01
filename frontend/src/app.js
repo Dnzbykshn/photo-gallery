@@ -115,8 +115,12 @@ async function loadGallery() {
   // While a thumbnail is being made on GCP, poll until the callback has
   // updated DynamoDB.
   clearTimeout(pollTimer);
+  const status = $('upload-status');
   if (data.photos.some((p) => p.status === 'PENDING')) {
     pollTimer = setTimeout(() => loadGallery().catch((e) => showError(e.message)), 3000);
+  } else if (status.dataset.waiting) {
+    delete status.dataset.waiting;
+    status.textContent = 'Thumbnail ready.';
   }
 }
 
@@ -150,6 +154,7 @@ async function uploadPhoto(event) {
       file_size_kb: Math.round(file.size / 1024),
     });
     status.textContent = 'Uploaded. A thumbnail is being created…';
+    status.dataset.waiting = '1';
     $('upload-form').reset();
     await loadGallery();
   } catch (err) {
