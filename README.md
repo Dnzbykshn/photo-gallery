@@ -254,6 +254,8 @@ Costs stay near zero because every component scales to zero: no VMs, no NAT gate
 
 Budget alerts configured before building:
 
+![AWS budget](docs/budget-aws.png)
+
 ![GCP budget](docs/budget-gcp.png)
 
 ## 9. What I would improve
