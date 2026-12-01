@@ -17,6 +17,15 @@ terraform {
     google  = { source = "hashicorp/google", version = "~> 7.0" }
     azuread = { source = "hashicorp/azuread", version = "~> 3.0" }
   }
+  # First apply ran with local state (the bucket did not exist yet); the state
+  # was then migrated here with `terraform init -migrate-state`.
+  backend "s3" {
+    bucket       = "photo-gallery-tfstate-821507735381"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "eu-north-1"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {
