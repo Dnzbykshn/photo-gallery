@@ -11,8 +11,9 @@ build/
 *.tfplan
 tfplan
 crash.log
+# Only infra/common.tfvars is committed: by design it holds public ids, never secrets.
 *.tfvars
-!*.tfvars.example
+!infra/common.tfvars
 override.tf
 override.tf.json
 

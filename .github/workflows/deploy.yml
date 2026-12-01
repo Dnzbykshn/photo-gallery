@@ -1,0 +1,83 @@
+# Merge to main: apply all Terraform stacks (entra -> aws -> gcp), then
+# publish the front end to S3 and invalidate CloudFront. OIDC only.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+
+jobs:
+  deploy:
+    name: Deploy to AWS + Google Cloud + Entra ID
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/api/package-lock.json
+            functions/thumbnail/package-lock.json
+            frontend/package-lock.json
+
+      - name: Build and test
+        run: |
+          (cd backend/api && npm ci && npm test && npm run build)
+          (cd functions/thumbnail && npm ci && npm test)
+          (cd frontend && npm ci && npm run build)
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Terraform apply (entra -> aws -> gcp)
+        run: |
+          for stack in entra aws gcp; do
+            echo "::group::$stack"
+            terraform -chdir=infra/$stack init -no-color
+            terraform -chdir=infra/$stack apply -no-color -auto-approve -var-file=../common.tfvars
+            echo "::endgroup::"
+          done
+
+      - name: Publish front end
+        env:
+          GA4_MEASUREMENT_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+        run: |
+          out() { terraform -chdir=infra/aws output -raw "$1"; }
+          # Runtime config from Terraform outputs + the public GA4 id. No secrets.
+          config=$(terraform -chdir=infra/aws output -json frontend_config \
+            | jq --arg ga "$GA4_MEASUREMENT_ID" '. + {ga4MeasurementId: $ga}')
+          echo "window.APP_CONFIG = $config;" > frontend/dist/config.js
+
+          aws s3 sync frontend/dist "s3://$(out site_bucket)" --delete
+          aws cloudfront create-invalidation --distribution-id "$(out cloudfront_distribution_id)" --paths "/*" > /dev/null
+          echo "### Deployed: $(out site_url)" >> "$GITHUB_STEP_SUMMARY"

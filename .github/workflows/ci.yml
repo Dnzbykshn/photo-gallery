@@ -1,0 +1,127 @@
+# Pull requests: run tests/builds and a Terraform plan for every stack.
+# Cloud access uses GitHub OIDC on all three clouds: no stored credentials.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # request the OIDC token
+  pull-requests: write # post the plan summary as a PR comment
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # azuread provider: authenticate with the GitHub OIDC token (federated credential)
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/api/package-lock.json
+            functions/thumbnail/package-lock.json
+            frontend/package-lock.json
+
+      - name: API - install, test, bundle
+        working-directory: backend/api
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Thumbnail function - install, test
+        working-directory: functions/thumbnail
+        run: |
+          npm ci
+          npm test
+
+      - name: Front end - install, build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Scan for committed secrets
+        run: |
+          # Fail if anything that looks like a private key or cloud key is tracked.
+          if git grep -nE "BEGIN (RSA |EC )?PRIVATE KEY|AKIA[0-9A-Z]{16}|\"type\": \"service_account\"" -- . ':!**/*.md'; then
+            echo "::error::Possible secret found in the repository"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-bundle
+          path: backend/api/dist
+          retention-days: 1
+
+  plan:
+    name: Terraform plan
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-bundle
+          path: backend/api/dist
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+
+      - name: Plan entra, aws, gcp
+        run: |
+          set -o pipefail
+          echo "## Terraform plan" >> "$GITHUB_STEP_SUMMARY"
+          : > plan-comment.md
+          for stack in entra aws gcp; do
+            echo "::group::$stack"
+            terraform -chdir=infra/$stack init -no-color
+            terraform -chdir=infra/$stack validate -no-color
+            terraform -chdir=infra/$stack plan -no-color -lock=false \
+              -var-file=../common.tfvars -out=tfplan | tee "plan-$stack.txt"
+            echo "::endgroup::"
+            summary=$(grep -E "^(Plan:|No changes\.)" "plan-$stack.txt" || echo "see job log")
+            echo "- **$stack**: $summary" | tee -a "$GITHUB_STEP_SUMMARY" >> plan-comment.md
+          done
+
+      - name: Comment plan summary on the PR
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const body = `### Terraform plan\n${fs.readFileSync('plan-comment.md', 'utf8')}\n` +
+              `Full output: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
