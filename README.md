@@ -249,8 +249,15 @@ Nothing else was created in the consoles. Every application resource on both clo
 Costs stay near zero because every component scales to zero: no VMs, no NAT gateways, no always-on databases. The environment is destroyed after the recording.
 
 ### Actual cost
-- AWS Billing: _screenshot added after the demo_ (`docs/cost-aws.png`)
-- Google Cloud Billing: _screenshot added after the demo_ (`docs/cost-gcp.png`)
+Captured on 2026-12-01, right after the demo recording, with everything still deployed.
+
+AWS Cost Explorer: total cost **$0.00**
+
+![AWS actual cost](docs/cost-aws.png)
+
+Google Cloud Billing reports: **TRY 0.00** for December, trial credits untouched
+
+![Google Cloud actual cost](docs/cost-gcp.png)
 
 Budget alerts configured before building:
 
