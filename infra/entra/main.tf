@@ -24,16 +24,16 @@ provider "azuread" {
   tenant_id = var.entra_tenant_id
 }
 
-data "azuread_client_config" "current" {}
-
 resource "random_uuid" "photos_scope" {}
 
 resource "azuread_application" "photo_gallery" {
   display_name     = "Photo Gallery (CSE415 HW2)"
   sign_in_audience = "AzureADMyOrg"
-  # The pipeline's service principal must stay an owner: its Graph permission
-  # (Application.ReadWrite.OwnedBy) only covers apps it owns.
-  owners = distinct([data.azuread_client_config.current.object_id, var.entra_ci_sp_object_id])
+  # The pipeline's service principal is the owner: its Graph permission
+  # (Application.ReadWrite.OwnedBy) only covers apps it owns. A fixed list keeps
+  # plans identical whether Terraform runs locally (as the tenant admin, who can
+  # manage every app anyway) or in GitHub Actions.
+  owners = [var.entra_ci_sp_object_id]
 
   api {
     # v2 tokens: aud = client id, iss = https://login.microsoftonline.com/<tenant>/v2.0
