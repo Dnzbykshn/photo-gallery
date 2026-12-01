@@ -111,6 +111,7 @@ async function loadGallery() {
   const list = $('gallery');
   list.replaceChildren(...data.photos.map(renderPhoto));
   $('empty').hidden = data.photos.length > 0;
+  $('photo-count').textContent = `(${data.photos.length})`;
 
   // While a thumbnail is being made on GCP, poll until the callback has
   // updated DynamoDB.
