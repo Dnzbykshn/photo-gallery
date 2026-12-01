@@ -24,3 +24,11 @@ variable "dev_origin" {
   type    = string
   default = ""
 }
+
+# GitHub's OIDC `sub` claim for this repository. Newer repositories use the
+# immutable form "repo:<owner>@<owner_id>/<repo>@<repo_id>" (see
+# GET /repos/{owner}/{repo}/actions/oidc/customization/sub). AWS and Entra
+# match on `sub`, so it must be exact.
+variable "github_oidc_subject_prefix" {
+  type = string
+}

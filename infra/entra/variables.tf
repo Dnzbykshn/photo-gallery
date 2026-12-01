@@ -34,3 +34,8 @@ variable "dev_origin" {
   type    = string
   default = ""
 }
+
+variable "github_oidc_subject_prefix" {
+  type    = string
+  default = ""
+}

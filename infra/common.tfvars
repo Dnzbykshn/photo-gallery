@@ -2,6 +2,8 @@
 # Account / project / tenant ids are identifiers, not credentials.
 
 github_repository = "Dnzbykshn/photo-gallery"
+# OIDC sub prefix GitHub issues for this repo (immutable owner/repo ids).
+github_oidc_subject_prefix = "repo:Dnzbykshn@148229018/photo-gallery@1479681712"
 
 aws_region     = "eu-north-1"
 aws_account_id = "821507735381"

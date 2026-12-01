@@ -32,3 +32,8 @@ variable "entra_ci_sp_object_id" {
   type    = string
   default = ""
 }
+
+variable "github_oidc_subject_prefix" {
+  type    = string
+  default = ""
+}

@@ -95,7 +95,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:*"]
+      values   = ["${var.github_oidc_subject_prefix}:*"]
     }
   }
 }
@@ -197,7 +197,7 @@ resource "azuread_application_federated_identity_credential" "github_main" {
   application_id = azuread_application.github_terraform.id
   display_name   = "github-main"
   issuer         = local.github_oidc_issuer
-  subject        = "repo:${var.github_repository}:ref:refs/heads/main"
+  subject        = "${var.github_oidc_subject_prefix}:ref:refs/heads/main"
   audiences      = ["api://AzureADTokenExchange"]
 }
 
@@ -205,7 +205,7 @@ resource "azuread_application_federated_identity_credential" "github_pr" {
   application_id = azuread_application.github_terraform.id
   display_name   = "github-pull-request"
   issuer         = local.github_oidc_issuer
-  subject        = "repo:${var.github_repository}:pull_request"
+  subject        = "${var.github_oidc_subject_prefix}:pull_request"
   audiences      = ["api://AzureADTokenExchange"]
 }
 
