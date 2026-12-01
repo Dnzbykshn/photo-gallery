@@ -65,7 +65,7 @@ resource "aws_lambda_function" "api" {
   filename         = data.archive_file.api.output_path
   source_code_hash = data.archive_file.api.output_base64sha256
   memory_size      = 256 # the API only signs URLs and talks to DynamoDB
-  timeout          = 10 # signing a URL or a DynamoDB call never needs more
+  timeout          = 10  # signing a URL or a DynamoDB call never needs more
 
   environment {
     variables = {
