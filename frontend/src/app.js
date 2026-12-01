@@ -167,6 +167,7 @@ async function uploadPhoto(event) {
 }
 
 async function deletePhoto(photo, button) {
+  if (!window.confirm(`Delete "${photo.title}"?`)) return;
   button.disabled = true;
   try {
     await api(`/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
