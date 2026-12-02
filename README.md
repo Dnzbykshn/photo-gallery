@@ -6,7 +6,7 @@ The application is split across **AWS** and **Google Cloud**, and the two clouds
 
 | | |
 |---|---|
-| **Demo video** | _link added after recording_ |
+| **Demo video** | [youtube.com/watch?v=RVEAJSKiRIg](https://www.youtube.com/watch?v=RVEAJSKiRIg) (≤10 min, unlisted) |
 | **Live site (while deployed)** | https://d2ooop4uzg3pml.cloudfront.net |
 | **Infrastructure** | 100 % Terraform, remote state, 4 stacks (`infra/`) |
 | **CI/CD** | GitHub Actions with OIDC on all three clouds. No stored credentials. |
